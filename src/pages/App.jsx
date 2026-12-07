@@ -7,7 +7,6 @@ import {
   Clock3,
   RefreshCw,
   Plus,
-  Check,
   X,
 } from "lucide-react";
 import {
@@ -31,21 +30,6 @@ const navButton = "flex min-w-0 flex-col items-center justify-center gap-1 round
 export default function App() {
   const mainRef = useRef(null);
   const footerRef = useRef(null);
-  const [weatherAlerts, setWeatherAlerts] = useState(() => read("weather-alerts", true));
-  const [weatherNotices, setWeatherNotices] = useState([]);
-  const lastAlertByCity = useRef(new Map());
-  const currentWeatherNotice = weatherNotices[0];
-  const dismissWeatherNotice = useCallback(() => {
-    setWeatherNotices((pending) => pending.slice(1));
-  }, []);
-  const queueWeatherNotice = useCallback((city, precipitation) => {
-    const key = id(city);
-    const lastAlert = lastAlertByCity.current.get(key);
-    if (lastAlert && lastAlert >= precipitation.timestamp) return;
-
-    lastAlertByCity.current.set(key, precipitation.timestamp);
-    setWeatherNotices((pending) => [...pending, { city: city.name, ...precipitation }]);
-  }, []);
   const [city, setCity] = useState(() => read("city", cities[0])),
     [favorites, setFavorites] = useState(() =>
       read("favorites", cities.slice(1)),
@@ -53,10 +37,18 @@ export default function App() {
     [unit, setUnit] = useState(() => read("unit", "C"));
   const [page, setPage] = useState("overview"),
     [now, setNow] = useState(new Date()),
-    [refresh, retry] = useState(0),
-    [notice, setNotice] = useState("");
+    [refresh, setRefresh] = useState(null),
+    [notice, setNotice] = useState(null);
+  const notifyRefreshComplete = useCallback((cityName, result) => {
+    const messages = {
+      live: "Прогноз обновлён",
+      saved: "Не удалось обновить прогноз. Показаны сохранённые данные.",
+      error: "Не удалось обновить прогноз. Попробуйте ещё раз.",
+    };
+    setNotice({ cityName, text: messages[result] });
+  }, []);
   const reduced = useReducedMotion(),
-    { data: w, status } = useWeather(city, refresh),
+    { data: w, status } = useWeather(city, refresh, notifyRefreshComplete),
     timezone = w?.timezone || city.timezone || "UTC",
     saved = favorites.some((c) => id(c) === id(city));
   useEffect(() => {
@@ -65,15 +57,18 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => setNotice(""), 6500);
+    const t = setTimeout(() => setNotice(null), 6500);
     return () => clearTimeout(t);
   }, [notice]);
-  useEffect(() => {
-    if (!currentWeatherNotice) return;
-    const timer = setTimeout(dismissWeatherNotice, 10000);
-    return () => clearTimeout(timer);
-  }, [currentWeatherNotice, dismissWeatherNotice]);
+  function requestRefresh() {
+    setNotice({ cityName: city.name, text: "Обновляем прогноз…" });
+    setRefresh({ key: id(city) });
+  }
   function choose(c) {
+    if (id(c) !== id(city)) {
+      setRefresh(null);
+      setNotice(null);
+    }
     setCity(c);
     save("city", c);
     setPage("overview");
@@ -101,30 +96,10 @@ export default function App() {
         city={c}
         unit={unit}
         now={now}
-        onWeatherAlert={weatherAlerts ? queueWeatherNotice : undefined}
         choose={() => choose(c)}
         remove={edit ? () => toggle(c) : undefined}
       />
     ));
-  const alertSetting = (
-    <label className="flex items-center gap-2 text-sm text-zinc-300">
-      <input
-        type="checkbox"
-        className="size-4 shrink-0 accent-blue-300"
-        checked={weatherAlerts}
-        onChange={(event) => {
-          const enabled = event.target.checked;
-          setWeatherAlerts(enabled);
-          save("weather-alerts", enabled);
-          if (!enabled) {
-            setWeatherNotices([]);
-            lastAlertByCity.current.clear();
-          }
-        }}
-      />
-      Предупреждать об осадках
-    </label>
-  );
   function jump(section = null) {
     setPage("overview");
     requestAnimationFrame(() => {
@@ -224,9 +199,8 @@ export default function App() {
           </nav>
           <main key={page} ref={mainRef} className="min-w-0">
             {page === "favorites" && (
-              <div className="mb-5 space-y-3">
+              <div className="mb-5">
                 <h1 className="text-3xl font-semibold tracking-tight">Избранные города</h1>
-                {alertSetting}
               </div>
             )}
             {page === "favorites" ? (
@@ -249,6 +223,14 @@ export default function App() {
                         <div className="flex flex-wrap items-baseline gap-3 [&_h1]:break-words [&_h1]:text-[clamp(25px,2.35vw,37px)] [&_h1]:font-bold [&_h1]:leading-tight [&_h1]:tracking-tight [&_span]:text-sm [&_span]:text-zinc-400">
                           <h1>{city.name}</h1>
                           <span>{city.country}</span>
+                          <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm text-zinc-300 hover:bg-control hover:text-white min-[701px]:ml-auto"
+                            onClick={requestRefresh}
+                          >
+                            <RefreshCw size={15} aria-hidden="true" />
+                            Обновить прогноз
+                          </button>
                         </div>
                         <div className="mt-1 text-[13px] text-zinc-400 max-[700px]:text-xs">
                           {now.toLocaleDateString("ru", {
@@ -309,7 +291,7 @@ export default function App() {
                         ) : status === "error" ? (
                           <div className="my-5 [&_button]:rounded-sm [&_button]:border [&_button]:px-2">
                             Не удалось загрузить прогноз{" "}
-                            <button onClick={() => retry(refresh + 1)}>
+                            <button onClick={requestRefresh}>
                               Повторить
                             </button>
                           </div>
@@ -380,7 +362,6 @@ export default function App() {
                           Открыть все
                         </button>
                       </div>
-                      <div className="px-5 pb-3">{alertSetting}</div>
                       <div className="divide-y divide-white/10 border-t border-white/10 bg-[#252a32]">
                         {cards(false)}
                         {!favorites.length && (
@@ -416,40 +397,23 @@ export default function App() {
                     {w.current.time.replace("T", " ")}
                   </>
                 )}
-                <button
-                  aria-label="Обновить прогноз"
-                  onClick={() => {
-                    retry(refresh + 1);
-                    setNotice("Запрошено обновление прогноза");
-                  }}
-                >
-                  <RefreshCw size={14} />
-                </button>
               </span>
             </footer>
           </main>
         </div>
         <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2 wide:bottom-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {notice && (
-            <div className="flex items-center gap-2 rounded-sm border border-white/15 bg-control px-4 py-3 text-sm" role="status">
-              <Check size={16} aria-hidden="true" />
-              {notice}
-            </div>
-          )}
           <div className="w-full max-w-sm" role="status">
-            {currentWeatherNotice && (
+            {notice && (
               <div className="pointer-events-auto flex items-start gap-2 rounded-sm border border-zinc-600 bg-control py-2 pl-3 pr-1 text-sm">
                 <div className="min-w-0 flex-1 break-words py-1">
-                  <p className="font-semibold">{currentWeatherNotice.city}</p>
-                  <p className="text-zinc-300">
-                    К {currentWeatherNotice.time} вероятность осадков {currentWeatherNotice.probability}%
-                  </p>
+                  <p className="font-semibold">{notice.cityName}</p>
+                  <p className="text-zinc-300">{notice.text}</p>
                 </div>
                 <button
                   type="button"
                   className="grid size-10 shrink-0 place-items-center rounded-sm hover:bg-white/10"
                   aria-label="Закрыть уведомление о погоде"
-                  onClick={dismissWeatherNotice}
+                  onClick={() => setNotice(null)}
                 >
                   <X size={17} aria-hidden="true" />
                 </button>

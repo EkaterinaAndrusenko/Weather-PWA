@@ -1,16 +1,10 @@
-import { useEffect } from "react";
 import { X } from "lucide-react";
 import { useWeather } from "../hooks/useWeather";
-import { clock, temp, upcomingPrecipitation } from "../utils/weather";
+import { clock, temp } from "../utils/weather";
 import { WeatherArt } from "./WeatherArt";
 
-export function CityCard({ city, unit, now, choose, remove, onWeatherAlert }) {
+export function CityCard({ city, unit, now, choose, remove }) {
   const { data, status } = useWeather(city);
-  useEffect(() => {
-    if (!onWeatherAlert || status !== "live") return;
-    const precipitation = upcomingPrecipitation(data, now);
-    if (precipitation) onWeatherAlert(city, precipitation);
-  }, [city, data, now, onWeatherAlert, status]);
   return (
     <div className={`relative ${remove ? "overflow-hidden rounded-sm border border-white/10 bg-[#252a32] pr-9" : ""}`}>
       <button className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-white/5" onClick={choose}>

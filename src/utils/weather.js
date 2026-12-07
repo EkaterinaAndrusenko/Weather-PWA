@@ -48,24 +48,6 @@ export const hourIndex = (w) =>
       (t) => t.slice(0, 13) === w.current.time.slice(0, 13),
     ),
   );
-export function upcomingPrecipitation(weather, now) {
-  const { hourly, utc_offset_seconds } = weather;
-  const localNow = now.getTime() + utc_offset_seconds * 1000;
-  const threeHoursLater = localNow + 3 * 60 * 60 * 1000;
-  const index = hourly.time.findIndex((time, i) => {
-    if (!(hourly.precipitation_probability[i] >= 70)) return false;
-    // Forecast timestamps are already in the city's local time.
-    const hour = Date.parse(time + "Z");
-    return hour >= localNow && hour <= threeHoursLater;
-  });
-  if (index === -1) return null;
-  const timestamp = hourly.time[index];
-  return {
-    timestamp,
-    time: timestamp.slice(11, 16),
-    probability: hourly.precipitation_probability[index],
-  };
-}
 export const clock = (date, timezone) =>
   date.toLocaleTimeString("ru-RU", {
     timeZone: timezone,

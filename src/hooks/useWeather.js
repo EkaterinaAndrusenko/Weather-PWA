@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { forecast } from "../services/weather";
 import { id, cities, read, save } from "../utils/weather";
-export function useWeather(city, refresh = 0) {
+export function useWeather(city, refresh, onRefreshComplete) {
   const key = id(city),
     [state, set] = useState({ key, status: "loading" });
   useEffect(() => {
     const ctrl = new AbortController();
     let active = true;
-    async function load() {
+    async function load(manual = false) {
       let cached = read("weather:" + key, null);
       if (!cached) {
         const idx = cities.findIndex((c) => id(c) === key);
@@ -34,24 +34,27 @@ export function useWeather(city, refresh = 0) {
         if (active) {
           save("weather:" + key, data);
           set({ key, data, status: "live" });
+          if (manual) onRefreshComplete(city.name, "live");
         }
       } catch {
-        if (active)
+        if (active) {
           set({
             key,
             data: cached ?? undefined,
             status: cached ? "saved" : "error",
           });
+          if (manual) onRefreshComplete(city.name, cached ? "saved" : "error");
+        }
       }
     }
-    void load();
+    void load(refresh?.key === key);
     const timer = setInterval(load, 900000);
     return () => {
       active = false;
       ctrl.abort();
       clearInterval(timer);
     };
-  }, [key, refresh]);
+  }, [key, refresh, onRefreshComplete]);
   return state.key === key
     ? state
     : { key, status: "loading", data: undefined };
