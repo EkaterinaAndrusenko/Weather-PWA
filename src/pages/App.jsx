@@ -29,9 +29,20 @@ import { CityCard } from "../components/CityCard";
 import { WeatherArt } from "../components/WeatherArt";
 const weatherLogo = import.meta.env.BASE_URL + "weather.svg";
 const navButton = "flex min-w-0 flex-col items-center justify-center gap-1 rounded-sm px-0.5 text-center text-xs font-medium leading-tight hover:bg-surface wide:flex-row wide:justify-start wide:gap-2.5 wide:px-4 wide:py-3 wide:text-left wide:text-sm [&_svg]:size-[17px] aria-[current=page]:bg-control aria-[current=page]:text-white aria-[current=page]:[&_svg]:text-blue-200";
+function tomorrowNotice(forecast, cityName, unit, status) {
+  return {
+    title: "Прогноз на завтра",
+    cityName,
+    text: forecast
+      ? `${condition(forecast.code)}. Днём до ${temp(forecast.max, unit)}.${status === "saved" ? " Сохранённый прогноз." : ""}`
+      : "Прогноз на завтра пока недоступен.",
+    code: forecast?.code,
+  };
+}
 export default function App() {
   const mainRef = useRef(null);
   const footerRef = useRef(null);
+  const tomorrowShown = useRef(false);
   const [city, setCity] = useState(() => read("city", cities[0])),
     [favorites, setFavorites] = useState(() =>
       read("favorites", cities.slice(1)),
@@ -50,7 +61,7 @@ export default function App() {
     setNotice({ cityName, text: messages[result] });
   }, []);
   const reduced = useReducedMotion(),
-    { data: w, status } = useWeather(city, refresh, notifyRefreshComplete),
+    { data: w, status, fetching } = useWeather(city, refresh, notifyRefreshComplete),
     timezone = w?.timezone || city.timezone || "UTC",
     saved = favorites.some((c) => id(c) === id(city));
   useEffect(() => {
@@ -62,20 +73,22 @@ export default function App() {
     const t = setTimeout(() => setNotice(null), 6500);
     return () => clearTimeout(t);
   }, [notice]);
+  useEffect(() => {
+    if (tomorrowShown.current || fetching || notice) return;
+    const forecast = forecastForTomorrow(w, new Date(), timezone);
+    if (!forecast) return;
+
+    tomorrowShown.current = true;
+    setNotice(tomorrowNotice(forecast, city.name, unit, status));
+  }, [city.name, fetching, notice, status, timezone, unit, w]);
   function requestRefresh() {
     setNotice({ cityName: city.name, text: "Обновляем прогноз…" });
     setRefresh({ key: id(city) });
   }
   function showTomorrow() {
     const forecast = forecastForTomorrow(w, new Date(), timezone);
-    setNotice({
-      title: "Прогноз на завтра",
-      cityName: city.name,
-      text: forecast
-        ? `${condition(forecast.code)}. Днём до ${temp(forecast.max, unit)}.${status === "saved" ? " Сохранённый прогноз." : ""}`
-        : "Прогноз на завтра пока недоступен.",
-      code: forecast?.code,
-    });
+    if (forecast) tomorrowShown.current = true;
+    setNotice(tomorrowNotice(forecast, city.name, unit, status));
   }
   function choose(c) {
     if (id(c) !== id(city)) {

@@ -3,7 +3,7 @@ import { forecast } from "../services/weather";
 import { id, cities, read, save } from "../utils/weather";
 export function useWeather(city, refresh, onRefreshComplete) {
   const key = id(city),
-    [state, set] = useState({ key, status: "loading" });
+    [state, set] = useState({ key, status: "loading", fetching: true });
   useEffect(() => {
     const ctrl = new AbortController();
     let active = true;
@@ -25,6 +25,7 @@ export function useWeather(city, refresh, onRefreshComplete) {
         key,
         data: cached ?? undefined,
         status: cached ? "saved" : "loading",
+        fetching: true,
       });
       try {
         const data = await forecast(
@@ -33,7 +34,7 @@ export function useWeather(city, refresh, onRefreshComplete) {
         );
         if (active) {
           save("weather:" + key, data);
-          set({ key, data, status: "live" });
+          set({ key, data, status: "live", fetching: false });
           if (manual) onRefreshComplete(city.name, "live");
         }
       } catch {
@@ -42,6 +43,7 @@ export function useWeather(city, refresh, onRefreshComplete) {
             key,
             data: cached ?? undefined,
             status: cached ? "saved" : "error",
+            fetching: false,
           });
           if (manual) onRefreshComplete(city.name, cached ? "saved" : "error");
         }
@@ -57,5 +59,5 @@ export function useWeather(city, refresh, onRefreshComplete) {
   }, [key, refresh, onRefreshComplete]);
   return state.key === key
     ? state
-    : { key, status: "loading", data: undefined };
+    : { key, status: "loading", data: undefined, fetching: true };
 }
