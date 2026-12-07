@@ -27,7 +27,7 @@ import { House, Wind, Droplets, Gauge } from "lucide-react";
 import { Search } from "../components/Search";
 import { CityCard } from "../components/CityCard";
 const weatherLogo = import.meta.env.BASE_URL + "weather.svg";
-const navButton = "flex shrink-0 items-center gap-2.5 rounded-sm px-3 py-2 text-sm font-medium hover:bg-surface wide:px-4 wide:py-3 [&_svg]:size-[17px] max-[700px]:[&_svg]:hidden aria-[current=page]:bg-control aria-[current=page]:text-white aria-[current=page]:[&_svg]:text-blue-200";
+const navButton = "flex min-w-0 flex-col items-center justify-center gap-1 rounded-sm px-0.5 text-center text-xs font-medium leading-tight hover:bg-surface wide:flex-row wide:justify-start wide:gap-2.5 wide:px-4 wide:py-3 wide:text-left wide:text-sm [&_svg]:size-[17px] aria-[current=page]:bg-control aria-[current=page]:text-white aria-[current=page]:[&_svg]:text-blue-200";
 export default function App() {
   const mainRef = useRef(null);
   const footerRef = useRef(null);
@@ -151,7 +151,7 @@ export default function App() {
   }
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen">
+      <div className="min-h-screen pb-[calc(3.5rem+env(safe-area-inset-bottom))] wide:pb-0">
         <header className="relative z-10">
           <div className="mx-auto max-w-[1760px] px-[clamp(16px,1.7vw,32px)] wide:grid wide:grid-cols-[clamp(166px,13vw,230px)_minmax(0,1fr)] wide:gap-[22px] flex min-h-[69px] items-center gap-4 wide:h-[78px] max-[700px]:flex-wrap max-[700px]:gap-2.5 max-[700px]:py-3">
             <a
@@ -198,7 +198,7 @@ export default function App() {
           </div>
         </header>
         <div className="mx-auto max-w-[1760px] px-[clamp(16px,1.7vw,32px)] wide:grid wide:grid-cols-[clamp(166px,13vw,230px)_minmax(0,1fr)] wide:gap-[22px]">
-          <nav className="mb-3 flex gap-1 overflow-x-auto [scrollbar-width:none] wide:sticky wide:top-4 wide:mb-0 wide:flex-col wide:self-start" aria-label="Разделы погоды">
+          <nav className="fixed inset-x-0 bottom-0 z-30 grid h-[calc(3.5rem+env(safe-area-inset-bottom))] grid-cols-4 gap-1 border-t border-white/10 bg-[#0e0e0f] px-[max(0.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] wide:sticky wide:top-4 wide:z-auto wide:flex wide:h-auto wide:flex-col wide:self-start wide:border-0 wide:bg-transparent wide:p-0" aria-label="Разделы погоды">
             <button
               className={navButton} aria-current={page === "overview" ? "page" : undefined}
               onClick={() => jump()}
@@ -429,7 +429,7 @@ export default function App() {
             </footer>
           </main>
         </div>
-        <div className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2">
+        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 flex flex-col items-end gap-2 wide:bottom-[max(0.75rem,env(safe-area-inset-bottom))]">
           {notice && (
             <div className="flex items-center gap-2 rounded-sm border border-white/15 bg-control px-4 py-3 text-sm" role="status">
               <Check size={16} aria-hidden="true" />
