@@ -48,6 +48,24 @@ export const hourIndex = (w) =>
       (t) => t.slice(0, 13) === w.current.time.slice(0, 13),
     ),
   );
+export function forecastForTomorrow(weather, now, timezone) {
+  const daily = weather?.daily;
+  if (!daily) return null;
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(now);
+  const value = (type) => Number(parts.find((part) => part.type === type).value);
+  const tomorrow = new Date(Date.UTC(value("year"), value("month") - 1, value("day") + 1));
+  const index = daily.time.indexOf(tomorrow.toISOString().slice(0, 10));
+  const code = daily.weather_code[index];
+  const max = daily.temperature_2m_max[index];
+
+  return Number.isFinite(code) && Number.isFinite(max) ? { code, max } : null;
+}
 export const clock = (date, timezone) =>
   date.toLocaleTimeString("ru-RU", {
     timeZone: timezone,

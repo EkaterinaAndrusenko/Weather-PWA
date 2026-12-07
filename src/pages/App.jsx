@@ -13,6 +13,7 @@ import {
   cities,
   clock,
   condition,
+  forecastForTomorrow,
   id,
   read,
   save,
@@ -25,6 +26,7 @@ import { LocationMap } from "../components/LocationMap";
 import { House, Wind, Droplets, Gauge } from "lucide-react";
 import { Search } from "../components/Search";
 import { CityCard } from "../components/CityCard";
+import { WeatherArt } from "../components/WeatherArt";
 const weatherLogo = import.meta.env.BASE_URL + "weather.svg";
 const navButton = "flex min-w-0 flex-col items-center justify-center gap-1 rounded-sm px-0.5 text-center text-xs font-medium leading-tight hover:bg-surface wide:flex-row wide:justify-start wide:gap-2.5 wide:px-4 wide:py-3 wide:text-left wide:text-sm [&_svg]:size-[17px] aria-[current=page]:bg-control aria-[current=page]:text-white aria-[current=page]:[&_svg]:text-blue-200";
 export default function App() {
@@ -63,6 +65,17 @@ export default function App() {
   function requestRefresh() {
     setNotice({ cityName: city.name, text: "Обновляем прогноз…" });
     setRefresh({ key: id(city) });
+  }
+  function showTomorrow() {
+    const forecast = forecastForTomorrow(w, new Date(), timezone);
+    setNotice({
+      title: "Прогноз на завтра",
+      cityName: city.name,
+      text: forecast
+        ? `${condition(forecast.code)}. Днём до ${temp(forecast.max, unit)}.${status === "saved" ? " Сохранённый прогноз." : ""}`
+        : "Прогноз на завтра пока недоступен.",
+      code: forecast?.code,
+    });
   }
   function choose(c) {
     if (id(c) !== id(city)) {
@@ -223,14 +236,23 @@ export default function App() {
                         <div className="flex flex-wrap items-baseline gap-3 [&_h1]:break-words [&_h1]:text-[clamp(25px,2.35vw,37px)] [&_h1]:font-bold [&_h1]:leading-tight [&_h1]:tracking-tight [&_span]:text-sm [&_span]:text-zinc-400">
                           <h1>{city.name}</h1>
                           <span>{city.country}</span>
-                          <button
-                            type="button"
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm text-zinc-300 hover:bg-control hover:text-white min-[701px]:ml-auto"
-                            onClick={requestRefresh}
-                          >
-                            <RefreshCw size={15} aria-hidden="true" />
-                            Обновить прогноз
-                          </button>
+                          <div className="flex flex-wrap gap-x-1 min-[701px]:ml-auto">
+                            <button
+                              type="button"
+                              className="min-h-11 rounded-sm px-2 text-sm text-blue-200 hover:bg-control"
+                              onClick={showTomorrow}
+                            >
+                              Прогноз на завтра
+                            </button>
+                            <button
+                              type="button"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-sm text-zinc-300 hover:bg-control hover:text-white"
+                              onClick={requestRefresh}
+                            >
+                              <RefreshCw size={15} aria-hidden="true" />
+                              Обновить прогноз
+                            </button>
+                          </div>
                         </div>
                         <div className="mt-1 text-[13px] text-zinc-400 max-[700px]:text-xs">
                           {now.toLocaleDateString("ru", {
@@ -406,9 +428,10 @@ export default function App() {
             {notice && (
               <div className="pointer-events-auto flex items-start gap-2 rounded-sm border border-zinc-600 bg-control py-2 pl-3 pr-1 text-sm">
                 <div className="min-w-0 flex-1 break-words py-1">
-                  <p className="font-semibold">{notice.cityName}</p>
-                  <p className="text-zinc-300">{notice.text}</p>
+                  <p className="font-semibold">{notice.title ?? notice.cityName}</p>
+                  <p className="text-zinc-300">{notice.title && `${notice.cityName}: `}{notice.text}</p>
                 </div>
+                {notice.code !== undefined && <WeatherArt code={notice.code} size={28} />}
                 <button
                   type="button"
                   className="grid size-10 shrink-0 place-items-center rounded-sm hover:bg-white/10"
